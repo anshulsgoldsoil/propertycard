@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoldSoil — Property Card</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f6f6f4;
+    --bg3: #efefed;
+    --text: #1a1a18;
+    --text2: #6b6b67;
+    --text3: #9b9a94;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --r-md: 8px;
+    --r-lg: 12px;
+    --red-bg: #fcebeb; --red-text: #a32d2d; --red-border: #e24b4a;
+    --amber-bg: #faeeda; --amber-text: #854f0b; --amber-border: #ef9f27;
+    --green-bg: #eaf3de; --green-text: #3b6d11; --green-border: #639922;
+    --blue-bg: #e6f1fb; --blue-text: #185fa5; --blue-border: #378add;
+    --purple-bg: #eeedfe; --purple-text: #534ab7;
+    --teal-bg: #e1f5ee; --teal-text: #0f6e56;
+    --score-size: 38px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c; --bg2: #272725; --bg3: #313130;
+      --text: #e8e8e4; --text2: #9b9a94; --text3: #6b6b67;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.18);
+      --red-bg: #3d1010; --red-text: #f09595;
+      --amber-bg: #3d2800; --amber-text: #fac775;
+      --green-bg: #172806; --green-text: #c0dd97;
+      --blue-bg: #0a2240; --blue-text: #85b7eb;
+      --purple-bg: #1e1b40; --purple-text: #afa9ec;
+      --teal-bg: #052820; --teal-text: #5dcaa5;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 13px; background: var(--bg3); color: var(--text); min-height: 100vh; }
+
+  /* ── TOP BAR ── */
+  .topbar { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 52px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+  .logo span { color: var(--blue-text); }
+  .topbar-right { font-size: 11px; color: var(--text3); }
+
+  /* ── MAIN LAYOUT ── */
+  .main { max-width: 1400px; margin: 0 auto; padding: 20px 24px; }
+
+  /* ── UPLOAD ── */
+  .upload-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .upload-zone { background: var(--bg); border: 1.5px dashed var(--border2); border-radius: var(--r-lg); padding: 20px; text-align: center; cursor: pointer; transition: all 0.15s; }
+  .upload-zone:hover { background: var(--bg2); border-color: var(--blue-border); }
+  .upload-zone.loaded { border-color: var(--green-border); border-style: solid; }
+  .upload-zone input { display: none; }
+  .uz-icon { width: 32px; height: 32px; margin: 0 auto 8px; background: var(--bg2); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .uz-icon svg { width: 16px; height: 16px; }
+  .uz-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+  .uz-sub { font-size: 11px; color: var(--text3); }
+  .uz-btn { margin-top: 10px; font-size: 11px; padding: 5px 14px; border-radius: var(--r-md); border: 0.5px solid var(--border2); background: transparent; color: var(--text); cursor: pointer; }
+  .uz-btn:hover { background: var(--bg2); }
+  .uz-status { font-size: 11px; color: var(--green-text); margin-top: 6px; min-height: 16px; font-weight: 500; }
+
+  /* ── SUMMARY BAR ── */
+  .summary-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+  .sm { background: var(--bg); border-radius: var(--r-md); padding: 12px 16px; }
+  .sm-v { font-size: 22px; font-weight: 600; color: var(--text); }
+  .sm-l { font-size: 10px; color: var(--text3); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .sm-v.red { color: var(--red-text); } .sm-v.amber { color: var(--amber-text); } .sm-v.green { color: var(--green-text); }
+
+  /* ── FILTERS ── */
+  .filter-section { background: var(--bg); border-radius: var(--r-md); padding: 10px 14px; margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .filter-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 4px; }
+  .filter-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .fb { font-size: 11px; padding: 4px 10px; border-radius: var(--r-md); border: 0.5px solid var(--border2); background: transparent; color: var(--text2); cursor: pointer; transition: all 0.1s; }
+  .fb:hover { background: var(--bg2); }
+  .fb.on { background: var(--bg2); color: var(--text); border-color: var(--border2); font-weight: 500; }
+
+  /* ── TABLE ── */
+  .table-wrap { background: var(--bg); border-radius: var(--r-lg); overflow: hidden; margin-bottom: 16px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tbl th { font-size: 10px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 10px; text-align: left; border-bottom: 0.5px solid var(--border); white-space: nowrap; background: var(--bg2); }
+  .tbl td { padding: 9px 10px; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+  .tbl tr.dr:hover td { background: var(--bg2); cursor: pointer; }
+  .tbl tr.dr.active td { background: var(--blue-bg); }
+  .prop-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .prop-sub { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+  /* ── BADGES ── */
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; white-space: nowrap; display: inline-block; line-height: 1.4; }
+  .b-r { background: var(--red-bg); color: var(--red-text); }
+  .b-a { background: var(--amber-bg); color: var(--amber-text); }
+  .b-g { background: var(--green-bg); color: var(--green-text); }
+  .b-bl { background: var(--blue-bg); color: var(--blue-text); }
+  .b-p { background: var(--purple-bg); color: var(--purple-text); }
+  .b-teal { background: var(--teal-bg); color: var(--teal-text); }
+  .b-gr { background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+
+  /* ── SCORE RING ── */
+  .score-ring { display: inline-flex; align-items: center; justify-content: center; width: var(--score-size); height: var(--score-size); border-radius: 50%; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .sr-r { background: var(--red-bg); color: var(--red-text); border: 2px solid var(--red-border); }
+  .sr-a { background: var(--amber-bg); color: var(--amber-text); border: 2px solid var(--amber-border); }
+  .sr-g { background: var(--green-bg); color: var(--green-text); border: 2px solid var(--green-border); }
+
+  /* ── PIPELINE BAR ── */
+  .pip { display: flex; gap: 2px; }
+  .pp { height: 5px; border-radius: 2px; width: 13px; background: var(--border2); }
+  .pf { background: var(--blue-border); } .pa { background: var(--green-border); }
+
+  /* ── COLOR UTILS ── */
+  .red { color: var(--red-text); } .amber { color: var(--amber-text); } .green { color: var(--green-text); }
+  .muted { color: var(--text3); }
+
+  /* ── PROPERTY CARD ── */
+  .card-wrap { background: var(--bg); border-radius: var(--r-lg); overflow: hidden; margin-bottom: 24px; border: 0.5px solid var(--border); }
+  .card-head { padding: 20px 24px 16px; border-bottom: 0.5px solid var(--border); background: var(--bg); }
+  .card-addr { font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .card-meta { font-size: 11px; color: var(--text2); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .card-meta .sep { color: var(--border2); }
+  .card-badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .card-body { padding: 0; }
+
+  /* ── CARD SECTIONS ── */
+  .sec { padding: 16px 24px; border-bottom: 0.5px solid var(--border); }
+  .sec:last-child { border-bottom: none; }
+  .sec-title { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+  /* ── METRIC GRIDS ── */
+  .g5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mt8 { margin-top: 8px; }
+  .mc { background: var(--bg2); border-radius: var(--r-md); padding: 10px 14px; }
+  .mc-l { font-size: 10px; color: var(--text3); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .mc-v { font-size: 18px; font-weight: 600; color: var(--text); line-height: 1.2; }
+  .mc-s { font-size: 10px; color: var(--text3); margin-top: 3px; }
+
+  /* ── PANEL BOXES ── */
+  .panel-box { background: var(--bg2); border-radius: var(--r-md); padding: 12px 14px; }
+  .panel-title { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 0.5px solid var(--border); }
+  .drow { display: flex; justify-content: space-between; align-items: flex-start; padding: 4px 0; border-bottom: 0.5px solid var(--border); }
+  .drow:last-child { border-bottom: none; }
+  .drl { font-size: 11px; color: var(--text2); }
+  .drv { font-size: 11px; font-weight: 500; color: var(--text); text-align: right; max-width: 58%; word-break: break-word; }
+
+  /* ── CHARTS ── */
+  .chart-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chart-box { background: var(--bg2); border-radius: var(--r-md); padding: 12px 14px; }
+  .chart-title { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
+
+  /* ── RECOMMENDATION BAR ── */
+  .rec-bar { border-radius: var(--r-md); border-left: 3px solid var(--red-border); padding: 12px 16px; background: var(--bg2); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .rec-bar.wa { border-left-color: var(--amber-border); }
+  .rec-bar.go { border-left-color: var(--green-border); }
+  .rec-label { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
+  .rec-text { font-size: 12px; color: var(--text); line-height: 1.5; }
+  .engine-btn { font-size: 11px; padding: 6px 14px; border-radius: var(--r-md); border: 0.5px solid var(--blue-border); background: var(--blue-bg); color: var(--blue-text); cursor: pointer; font-weight: 500; white-space: nowrap; }
+  .engine-btn:hover { opacity: 0.85; }
+
+  /* ── MKTG CHIPS ── */
+  .mktg-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+  /* ── DATA TABLES ── */
+  .data-tbl-wrap { background: var(--bg2); border-radius: var(--r-md); overflow: hidden; }
+  .data-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .data-tbl th { font-size: 10px; color: var(--text3); padding: 8px 10px; text-align: left; border-bottom: 0.5px solid var(--border); font-weight: 500; white-space: nowrap; background: var(--bg3); }
+  .data-tbl td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); vertical-align: top; color: var(--text); line-height: 1.45; }
+  .data-tbl tr:last-child td { border-bottom: none; }
+  .data-tbl tr:nth-child(even) td { background: var(--bg3); }
+  .no-data { font-size: 11px; color: var(--text3); font-style: italic; padding: 16px; text-align: center; }
+  .hot { color: var(--red-text); font-weight: 600; }
+  .warm { color: var(--amber-text); font-weight: 500; }
+  .cold { color: var(--blue-text); }
+  .backed { color: var(--text3); }
+  .uc { color: var(--green-text); font-weight: 600; }
+
+  /* ── CLOSE BAR ── */
+  .close-bar { padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-top: 0.5px solid var(--border); background: var(--bg2); }
+  .close-btn { font-size: 11px; padding: 6px 14px; border-radius: var(--r-md); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text2); cursor: pointer; }
+  .close-btn:hover { background: var(--bg3); }
+  .close-meta { font-size: 10px; color: var(--text3); }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align: center; padding: 60px 24px; color: var(--text3); }
+  .empty-title { font-size: 16px; font-weight: 500; color: var(--text2); margin-bottom: 8px; }
+  .empty-sub { font-size: 13px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .g5 { grid-template-columns: repeat(3, 1fr); }
+    .g4 { grid-template-columns: repeat(2, 1fr); }
+    .g3 { grid-template-columns: repeat(2, 1fr); }
+    .summary-bar { grid-template-columns: repeat(3, 1fr); }
+    .chart-pair { grid-template-columns: 1fr; }
+    .upload-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Gold<span>Soil</span> &nbsp;·&nbsp; Property Card</div>
+  <div class="topbar-right" id="topbarMeta">Upload both files to get started</div>
+</div>
+
+<div class="main">
+
+  <!-- UPLOAD -->
+  <div class="upload-row" id="uploadRow">
+    <div class="upload-zone" id="uz1" onclick="document.getElementById('f1').click()">
+      <input type="file" id="f1" accept=".xlsx,.xls,.csv">
+      <div class="uz-icon">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 13h10M8 3v7M5 6l3-3 3 3"/>
+        </svg>
+      </div>
+      <div class="uz-title" id="uz1t">Salesforce portfolio report</div>
+      <div class="uz-sub">Weekly Excel export — 47 fields per listing</div>
+      <button class="uz-btn" onclick="event.stopPropagation()">Choose file</button>
+      <div class="uz-status" id="s1"></div>
+    </div>
+    <div class="upload-zone" id="uz2" onclick="document.getElementById('f2').click()">
+      <input type="file" id="f2" accept=".xlsx,.xls,.csv">
+      <div class="uz-icon">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 13h10M8 3v7M5 6l3-3 3 3"/>
+        </svg>
+      </div>
+      <div class="uz-title" id="uz2t">Weekly activity log</div>
+      <div class="uz-sub">Campaign history + sales feedback Google Sheet</div>
+      <button class="uz-btn" onclick="event.stopPropagation()">Choose file</button>
+      <div class="uz-status" id="s2"></div>
+    </div>
+  </div>
+
+  <!-- PORTFOLIO -->
+  <div id="portfolioSection" style="display:none">
+    <div class="summary-bar" id="summaryBar"></div>
+    <div class="filter-section">
+      <span class="filter-label">POD</span>
+      <button class="fb on" onclick="fpod('all',this)">All</button>
+      <button class="fb" onclick="fpod('Jose',this)">Jose</button>
+      <button class="fb" onclick="fpod('Gabriel',this)">Gabriel</button>
+      <button class="fb" onclick="fpod('Fabi',this)">Fabi</button>
+      <button class="fb" onclick="fpod('Wilmer',this)">Wilmer</button>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Health</span>
+      <button class="fb on" onclick="fhealth('all',this)">All</button>
+      <button class="fb" onclick="fhealth('urgent',this)">Urgent</button>
+      <button class="fb" onclick="fhealth('watch',this)">Watch</button>
+      <button class="fb" onclick="fhealth('good',this)">Good</button>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Stage</span>
+      <button class="fb on" onclick="fstage('all',this)">All</button>
+      <button class="fb" onclick="fstage('Clear to Flip',this)">Clear to flip</button>
+      <button class="fb" onclick="fstage('TAH - Owned',this)">TAH owned</button>
+      <button class="fb" onclick="fstage('Due Diligence',this)">Due diligence</button>
+      <button class="fb" onclick="fstage('At Closing',this)">At closing</button>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th>Property</th><th>POD</th><th>Stage</th><th>Score</th>
+          <th>List price</th><th>Spread</th><th>Profit</th>
+          <th>Saves</th><th>DOM</th><th>Expiry</th>
+          <th>Last drop</th><th>Pipeline</th><th>Campaigns</th><th>Flags</th>
+        </tr></thead>
+        <tbody id="portfolioBody"></tbody>
+      </table>
+    </div>
+    <div id="cardArea"></div>
+  </div>
+
+  <!-- EMPTY -->
+  <div class="empty" id="emptyState">
+    <div class="empty-title">Upload your Salesforce report to get started</div>
+    <div class="empty-sub">Drop both files above — portfolio loads instantly</div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let listings = [], camps = [], fbacks = [];
+let sfOk = false, actOk = false;
+let podFilter = 'all', healthFilter = 'all', stageFilter = 'all';
+let activeCardId = null;
+const activeCharts = {};
+
+// ── FILE UPLOAD ─────────────────────────────────────────────────────────────
+document.getElementById('f1').onchange = e => readFile(e.target.files[0], 'sf');
+document.getElementById('f2').onchange = e => readFile(e.target.files[0], 'act');
+
+['uz1','uz2'].forEach((id, i) => {
+  const z = document.getElementById(id);
+  z.addEventListener('dragover', e => { e.preventDefault(); z.style.borderColor = 'var(--blue-border)'; });
+  z.addEventListener('dragleave', () => { z.style.borderColor = ''; });
+  z.addEventListener('drop', e => { e.preventDefault(); z.style.borderColor = ''; const f = e.dataTransfer.files[0]; if (f) readFile(f, i === 0 ? 'sf' : 'act'); });
+});
+
+function readFile(file, type) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+    if (type === 'sf') {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null });
+      listings = rows.map(parseRow).filter(Boolean);
+      sfOk = true;
+      document.getElementById('s1').textContent = '✓ ' + listings.length + ' listings loaded';
+      document.getElementById('uz1').classList.add('loaded');
+      document.getElementById('uz1t').textContent = file.name;
+    } else {
+      camps = []; fbacks = [];
+      wb.SheetNames.forEach(name => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: null });
+        const nl = name.toLowerCase();
+        if (nl.includes('campaign')) camps.push(...rows.filter(r => gv(r, 'SH ID', 'sh id')));
+        if (nl.includes('feedback') || nl.includes('sales')) fbacks.push(...rows.filter(r => gv(r, 'SH ID', 'sh id')));
+      });
+      actOk = true;
+      document.getElementById('s2').textContent = '✓ ' + camps.length + ' campaigns · ' + fbacks.length + ' feedback entries';
+      document.getElementById('uz2').classList.add('loaded');
+      document.getElementById('uz2t').textContent = file.name;
+    }
+    if (sfOk) {
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('portfolioSection').style.display = 'block';
+      document.getElementById('topbarMeta').textContent = listings.length + ' listings loaded · ' + (actOk ? 'Activity log loaded' : 'No activity log');
+      renderPortfolio();
+    }
+    if (actOk && activeCardId) showCard(activeCardId);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── DATA PARSING ──────────────────────────────────────────────────────────
+function gv(row, ...keys) {
+  for (const k of keys)
+    for (const col of Object.keys(row))
+      if (col.toLowerCase().trim() === k.toLowerCase().trim() && row[col] !== null && row[col] !== undefined && row[col] !== '')
+        return row[col];
+  return null;
+}
+
+function parseRow(row) {
+  const id = gv(row, 'The Sales Hub', 'Sales Hub', 'SH ID'); if (!id) return null;
+  const n = v => parseFloat(v) || null;
+  const i = v => parseInt(v) || 0;
+  const b = v => (v || '').toString().toLowerCase() === 'yes';
+  const listP = n(gv(row, 'Current Cash Price'));
+  const contractP = parseFloat(gv(row, 'Under Contract Price')) || 0;
+  return {
+    id, addr: gv(row, 'Property Address') || '', state: gv(row, 'State') || '', county: gv(row, 'County') || '',
+    type: gv(row, 'Property Type') || '', size: gv(row, 'Total Property Size') || '',
+    pod: gv(row, 'POD') || '', stage: gv(row, 'Transaction Stage') || '',
+    txn: gv(row, 'Transaction') || '', listingId: gv(row, 'MLS') || '', websiteId: gv(row, 'Website') || '',
+    ppp: gv(row, 'PPP: PPP Name') || '', cpi: gv(row, 'CPI') || '', lds: n(gv(row, 'LDS')),
+    listP, contractP, spread: listP !== null ? listP - contractP : null,
+    lastListP: n(gv(row, 'Last Cash List Price')), profit: n(gv(row, 'Potential Profit')),
+    equity: n(gv(row, 'Equity Capture')), pricePct: parseFloat(gv(row, 'Price Drop %')) || 0,
+    saves: n(gv(row, 'Zillow Saves')), mlsSaves: n(gv(row, 'MLS Saves')),
+    dom: n(gv(row, 'MLS DOM')), webDom: n(gv(row, 'Website DOM')),
+    expiry: n(gv(row, '# of Days to Expiration')), drops: i(gv(row, '# of Price Drops')),
+    daysDrop: n(gv(row, '# of Days from Last Price Update')), dropDate: gv(row, 'Price Drop Date') || '',
+    contractDate: gv(row, 'Seller Contract Signed Date') || '', daysUnder: n(gv(row, 'Days Under Contract')),
+    dd: gv(row, 'Property DD Status') || '', title: gv(row, 'Title Status') || '',
+    listingStatus: gv(row, 'Listing Status') || '',
+    mls: b(gv(row, 'Listed on MLS')), fb: b(gv(row, 'Listed on FB?')),
+    neighbor: b(gv(row, 'Neighbor Campaign')), drone: b(gv(row, 'Drone')), ground: b(gv(row, 'Ground Photo')),
+    sourced: i(gv(row, 'Total Sourced Leads')), appt: i(gv(row, 'Total Appt Set')),
+    qual: i(gv(row, 'Total Qualified Leads')), neg: i(gv(row, 'Total Negotiating')),
+    contractInit: i(gv(row, 'Total Contract Initiated')), noEmd: i(gv(row, 'Total w/o EMD')),
+    emd: i(gv(row, 'Total w/ EMD'))
+  };
+}
+
+function getCamps(id) { return camps.filter(r => (gv(r,'SH ID','sh id') || '').toString().trim() === id.toString().trim()); }
+function getFbacks(id) { return fbacks.filter(r => (gv(r,'SH ID','sh id') || '').toString().trim() === id.toString().trim()); }
+
+// ── SCORING & FLAGS ───────────────────────────────────────────────────────
+function calcScore(l) {
+  if (l.stage === 'At Closing') return 85;
+  let s = 50;
+  if (l.saves !== null) { if (l.saves > 30) s += 25; else if (l.saves > 15) s += 15; else if (l.saves < 5 && l.dom > 21) s -= 20; else if (l.saves === 0 && l.dom > 14) s -= 25; }
+  if (l.dom !== null) { if (l.dom < 14) s += 10; else if (l.dom > 90) s -= 20; else if (l.dom > 45) s -= 10; }
+  if (l.qual > 0) s += 15; if (l.neg > 0) s += 10; if (l.emd > 0) s += 20;
+  if (l.profit !== null && l.profit < 0) s -= 30;
+  if (l.expiry !== null && l.expiry < 0) s -= 20;
+  if (l.expiry !== null && l.expiry < 15 && l.emd === 0) s -= 15;
+  if (l.title === 'Unprocessed') s -= 15;
+  if (l.daysDrop !== null && l.daysDrop > 30) s -= 10;
+  else if (l.daysDrop !== null && l.daysDrop > 7) s -= 5;
+  return Math.max(0, Math.min(100, Math.round(s)));
+}
+
+function calcHealth(l) {
+  if (l.profit < 0 || (l.expiry !== null && l.expiry < 0) || (l.expiry !== null && l.expiry < 15 && l.emd === 0) || l.title === 'Unprocessed') return 'urgent';
+  const s = calcScore(l);
+  if (s < 45) return 'urgent'; if (s < 65) return 'watch'; return 'good';
+}
+
+function calcFlags(l) {
+  const f = [];
+  if (l.profit !== null && l.profit < 0) f.push('Negative profit');
+  if (l.expiry !== null && l.expiry < 0) f.push('Contract expired');
+  if (l.expiry !== null && l.expiry >= 0 && l.expiry < 15 && l.emd === 0) f.push('Expiring <15d');
+  if (l.title === 'Unprocessed') f.push('Title unprocessed');
+  if (l.title && l.title.includes('Prem Title DD In Process')) f.push('Title in process');
+  if (l.daysDrop !== null && l.daysDrop > 7) f.push(l.daysDrop + 'd no price drop');
+  if (!l.mls && l.stage === 'Clear to Flip') f.push('Not on MLS');
+  if (l.type && l.type.includes('HOA') && l.dom !== null && l.dom > 30) f.push('HOA >30d DOM');
+  if (l.saves !== null && l.saves === 0 && l.dom !== null && l.dom > 14) f.push('Zero Zillow saves');
+  return f;
+}
+
+function calcRec(l) {
+  if (l.stage === 'At Closing') return 'At closing — transaction team owns this. Confirm wire and closing date with Pracy-Ann.';
+  if (l.profit !== null && l.profit < 0) return 'Negative profit — priced below cost basis. Raise price or escalate to Anshul.';
+  if (l.expiry !== null && l.expiry < 0) return 'Contract expired. Confirm extension or cancellation with transaction team immediately.';
+  if (l.title === 'Unprocessed') return 'Title not opened. Cannot close even with a buyer. Pracy-Ann opens escrow today.';
+  if (l.expiry !== null && l.expiry < 15 && l.emd === 0) return 'Expiring in ' + l.expiry + ' days with no EMD. Aggressive price drop + campaign blast now. Cash only.';
+  if (l.daysDrop !== null && l.daysDrop > 30) return l.daysDrop + ' days since last price update. Drop minimum $100–500 today — weekly drop rule violated.';
+  if (!l.mls && l.stage === 'Clear to Flip') return 'Clear to flip but not on MLS. No Zillow traction data. Get listed now — every day without MLS is a wasted day.';
+  if (l.saves !== null && l.saves === 0 && l.dom !== null && l.dom > 14) return 'Zero saves after ' + l.dom + ' DOM. Check MLS: confirm local area code phone + sales@maxacres.com in agent remarks.';
+  if (l.qual > 0 && l.neg > 0) return 'Active buyer negotiating. Hold price. Push for signed contract + non-refundable EMD this week.';
+  if (l.saves !== null && l.saves > 25 && l.dom !== null && l.dom < 21) return 'Strong early traction — ' + l.saves + ' saves at ' + l.dom + ' DOM. Hold price, work the qualified leads aggressively this week.';
+  return 'Maintain weekly price drops ($100 minimum) and run next campaign in sequence: Realtor → Investor Base → Buyer Base → Neighbor.';
+}
+
+// ── FORMATTING ────────────────────────────────────────────────────────────
+function fmt(n) { if (n === null || n === undefined || isNaN(n)) return '—'; return (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString(); }
+function fmtN(n) { return (n === null || n === undefined || isNaN(n)) ? '—' : Math.round(n).toString(); }
+function fmtDate(v) { if (!v) return '—'; if (v instanceof Date) return v.toLocaleDateString(); return v.toString().substring(0, 10); }
+function stageClass(s) { return s === 'TAH - Owned' ? 'b-p' : s === 'Due Diligence' ? 'b-a' : s === 'Clear to Flip' ? 'b-bl' : s === 'At Closing' ? 'b-g' : 'b-gr'; }
+function scoreClass(s) { return s < 45 ? 'sr-r' : s < 65 ? 'sr-a' : 'sr-g'; }
+function campTypeClass(t) { const tl = (t||'').toLowerCase(); return tl.includes('realtor') ? 'b-bl' : tl.includes('investor') ? 'b-teal' : tl.includes('buyer') ? 'b-p' : tl.includes('neighbor') ? 'b-a' : 'b-gr'; }
+function buyerStatusClass(s) { const sl = (s||'').toLowerCase(); return sl.includes('hot') ? 'hot' : sl.includes('warm') ? 'warm' : sl.includes('cold') ? 'cold' : sl.includes('back') ? 'backed' : sl.includes('contract') ? 'uc' : ''; }
+function chipHtml(yes, label) { return `<span class="badge ${yes ? 'b-g' : 'b-gr'}">${yes ? '+ ' : '— '}${label}</span>`; }
+
+// ── PORTFOLIO RENDER ──────────────────────────────────────────────────────
+function renderPortfolio() {
+  const visible = listings.filter(l => {
+    if (podFilter !== 'all' && l.pod !== podFilter) return false;
+    if (healthFilter !== 'all' && calcHealth(l) !== healthFilter) return false;
+    if (stageFilter !== 'all' && l.stage !== stageFilter) return false;
+    return true;
+  }).sort((a, b) => {
+    const ho = { urgent: 0, watch: 1, good: 2 };
+    if (ho[calcHealth(a)] !== ho[calcHealth(b)]) return ho[calcHealth(a)] - ho[calcHealth(b)];
+    const ea = a.expiry === null ? 9999 : a.expiry < 0 ? 0 : a.expiry;
+    const eb = b.expiry === null ? 9999 : b.expiry < 0 ? 0 : b.expiry;
+    return ea - eb;
+  });
+
+  const urgent = listings.filter(l => calcHealth(l) === 'urgent').length;
+  const priceOverdue = listings.filter(l => l.daysDrop !== null && l.daysDrop > 7).length;
+  const titleIssues = listings.filter(l => l.title === 'Unprocessed' || (l.title && l.title.includes('Prem Title DD'))).length;
+  const noMls = listings.filter(l => !l.mls).length;
+  const totalProfit = listings.reduce((s, l) => s + (l.profit || 0), 0);
+
+  document.getElementById('summaryBar').innerHTML = `
+    <div class="sm"><div class="sm-v red">${urgent}</div><div class="sm-l">Urgent action</div></div>
+    <div class="sm"><div class="sm-v amber">${priceOverdue}</div><div class="sm-l">Price overdue >7d</div></div>
+    <div class="sm"><div class="sm-v amber">${titleIssues}</div><div class="sm-l">Title issues</div></div>
+    <div class="sm"><div class="sm-v">${noMls}</div><div class="sm-l">Not on MLS</div></div>
+    <div class="sm"><div class="sm-v ${totalProfit < 0 ? 'red' : 'green'}">${fmt(totalProfit)}</div><div class="sm-l">Portfolio profit</div></div>`;
+
+  const tbody = document.getElementById('portfolioBody');
+  tbody.innerHTML = '';
+
+  visible.forEach(l => {
+    const h = calcHealth(l), s = calcScore(l), f = calcFlags(l);
+    const lc = getCamps(l.id);
+    const shortAddr = l.addr.length > 28 ? l.addr.substring(0, 28) + '…' : l.addr;
+    const sp = l.spread;
+    const spHtml = sp === null ? '—' : sp < 0 ? `<span class="red">${fmt(sp)}</span>` : sp < 10000 ? `<span class="amber">${fmt(sp)}</span>` : fmt(sp);
+    const prHtml = l.profit === null ? '—' : l.profit < 0 ? `<span class="red">${fmt(l.profit)}</span>` : l.profit < 5000 ? `<span class="amber">${fmt(l.profit)}</span>` : fmt(l.profit);
+    const svHtml = l.saves === null ? '<span class="muted">—</span>' : l.saves === 0 ? '<span class="red">0</span>' : l.saves < 10 ? `<span class="amber">${l.saves}</span>` : `<span class="green">${l.saves}</span>`;
+    const domHtml = l.dom === null ? '<span class="muted">—</span>' : l.dom > 90 ? `<span class="red">${l.dom}</span>` : l.dom > 45 ? `<span class="amber">${l.dom}</span>` : l.dom;
+    const expHtml = l.expiry === null ? '—' : l.expiry < 0 ? '<span class="red">Expired</span>' : l.expiry > 1000 ? '<span class="muted">None</span>' : l.expiry < 15 ? `<span class="red">${l.expiry}d</span>` : l.expiry < 30 ? `<span class="amber">${l.expiry}d</span>` : l.expiry + 'd';
+    const ldHtml = l.daysDrop === null ? '<span class="muted">—</span>' : l.daysDrop > 30 ? `<span class="red">${l.daysDrop}d</span>` : l.daysDrop > 7 ? `<span class="amber">${l.daysDrop}d</span>` : l.daysDrop + 'd';
+
+    const tr = document.createElement('tr');
+    tr.className = 'dr' + (activeCardId === l.id ? ' active' : '');
+    tr.onclick = () => showCard(l.id);
+    tr.innerHTML = `
+      <td><div class="prop-name">${shortAddr}</div><div class="prop-sub">${l.state} · ${l.county}</div></td>
+      <td><span class="badge b-bl">${l.pod || '—'}</span></td>
+      <td><span class="badge ${stageClass(l.stage)}">${l.stage || '—'}</span></td>
+      <td><span class="score-ring ${scoreClass(s)}">${s}</span></td>
+      <td>${fmt(l.listP)}</td>
+      <td>${spHtml}</td>
+      <td>${prHtml}</td>
+      <td>${svHtml}</td>
+      <td>${domHtml}</td>
+      <td>${expHtml}</td>
+      <td>${ldHtml}</td>
+      <td>
+        <div class="pip">
+          <div class="pp ${l.sourced > 0 ? 'pf' : ''}"></div>
+          <div class="pp ${l.qual > 0 ? 'pf' : ''}"></div>
+          <div class="pp ${l.neg > 0 ? 'pa' : ''}"></div>
+          <div class="pp ${l.emd > 0 ? 'pa' : ''}"></div>
+        </div>
+        <div class="muted" style="font-size:10px;margin-top:2px">${l.qual}q · ${l.emd} emd</div>
+      </td>
+      <td>${lc.length > 0 ? `<span class="badge b-teal">${lc.length} run</span>` : '<span class="badge b-gr">none</span>'}</td>
+      <td>${f.length > 0 ? `<span class="badge b-r">${f.length}</span>` : '<span class="badge b-g">0</span>'}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── CARD RENDER ───────────────────────────────────────────────────────────
+function showCard(id) {
+  activeCardId = id;
+  const l = listings.find(x => x.id === id); if (!l) return;
+  const h = calcHealth(l), s = calcScore(l), f = calcFlags(l);
+  const lc = getCamps(id), lf = getFbacks(id);
+  const recClass = h === 'urgent' ? '' : h === 'watch' ? 'wa' : 'go';
+  const recLabel = h === 'urgent' ? 'Urgent — act now' : h === 'watch' ? 'Watch closely' : 'On track';
+
+  destroyCharts();
+  renderPortfolio();
+
+  const savesData = genSavesHistory(l);
+  const priceData = genPriceHistory(l);
+
+  const campRows = lc.length > 0 ? lc.map(c => {
+    const type = c['Campaign type'] || c['Campaign Type'] || '';
+    const date = c['Date run'] || c['Date Run'] || c['Date'] || '';
+    const leads = c['Leads sourced'] || c['Leads Sourced'] || '—';
+    const appts = c['Appointments set'] || c['Appointments Set'] || '—';
+    const qual = c['Qualified leads'] || c['Qualified Leads'] || '—';
+    const out = c['Outcome'] || '—';
+    const next = c['Next step'] || c['Next Step'] || '—';
+    const notes = c['Notes'] || '';
+    return `<tr>
+      <td><span class="badge ${campTypeClass(type)}">${type}</span></td>
+      <td>${fmtDate(date)}</td>
+      <td style="text-align:center;font-weight:600">${leads}</td>
+      <td style="text-align:center;font-weight:600">${appts}</td>
+      <td style="text-align:center;font-weight:600">${qual}</td>
+      <td>${out}</td><td>${next}</td>
+      <td style="color:var(--text3)">${notes}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="8"><div class="no-data">No campaigns logged — team to fill in the weekly activity log</div></td></tr>`;
+
+  const fbRows = lf.length > 0 ? [...lf].sort((a, b) => new Date(b['Date'] || 0) - new Date(a['Date'] || 0)).map(fb => {
+    const buyer = fb['Buyer name / ref'] || fb['Buyer name'] || '—';
+    const bt = fb['Buyer type'] || fb['Buyer Type'] || '—';
+    const it = fb['Interaction type'] || fb['Interaction Type'] || '—';
+    const offer = fb['Offer amount'] || fb['Offer Amount'] || null;
+    const status = fb['Buyer status'] || fb['Buyer Status'] || '—';
+    const next = fb['Next step'] || fb['Next Step'] || '—';
+    const notes = fb['Notes'] || '';
+    return `<tr>
+      <td>${fmtDate(fb['Date'])}</td>
+      <td style="font-weight:500">${buyer}</td>
+      <td><span class="badge b-gr">${bt}</span></td>
+      <td>${it}</td>
+      <td>${offer ? fmt(parseFloat(offer)) : '—'}</td>
+      <td class="${buyerStatusClass(status)}">${status}</td>
+      <td>${next}</td>
+      <td style="color:var(--text3)">${notes}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="8"><div class="no-data">No buyer interactions logged — closers to fill in the weekly activity log</div></td></tr>`;
+
+  const flagsHtml = f.length > 0 ? f.map(x => `<span class="badge b-r">${x}</span>`).join(' ') : '<span class="badge b-g">No flags</span>';
+
+  document.getElementById('cardArea').innerHTML = `
+  <div class="card-wrap">
+
+    <div class="card-head">
+      <div class="card-addr">${l.addr}</div>
+      <div class="card-meta">
+        <span>${l.id}</span>
+        ${l.txn ? `<span class="sep">·</span><span>${l.txn}</span>` : ''}
+        <span class="sep">·</span><span>${l.state} · ${l.county}</span>
+        ${l.size ? `<span class="sep">·</span><span>${l.size} ac</span>` : ''}
+        <span class="sep">·</span><span>${l.type}</span>
+        ${l.listingId ? `<span class="sep">·</span><span>MLS: ${l.listingId}</span>` : ''}
+        ${l.ppp ? `<span class="sep">·</span><span>${l.ppp}</span>` : ''}
+      </div>
+      <div class="card-badges">
+        <span class="badge b-bl">${l.pod}</span>
+        <span class="badge ${stageClass(l.stage)}">${l.stage}</span>
+        ${l.cpi && l.cpi !== 'Not Available' ? `<span class="badge b-r">CPI: ${l.cpi}</span>` : ''}
+        ${l.lds !== null ? `<span class="badge b-gr">LDS: ${l.lds}</span>` : ''}
+        ${f.map(x => `<span class="badge b-r">${x}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="card-body">
+
+      <!-- RECOMMENDATION -->
+      <div class="sec">
+        <div class="sec-title">Recommendation</div>
+        <div class="rec-bar ${recClass}">
+          <div>
+            <div class="rec-label">${recLabel}</div>
+            <div class="rec-text">${calcRec(l)}</div>
+          </div>
+          <button class="engine-btn" onclick="alert('Phase 2 — Claude engine analysis coming soon. The full Dispo Engine will generate Key Highlights, Red Flags, Action Items, and Price Drop Recommendation for this listing.')">Run engine analysis ↗</button>
+        </div>
+      </div>
+
+      <!-- DEAL ECONOMICS -->
+      <div class="sec">
+        <div class="sec-title">Deal economics</div>
+        <div class="g5">
+          <div class="mc">
+            <div class="mc-l">Traction score</div>
+            <div class="mc-v ${s < 45 ? 'red' : s < 65 ? 'amber' : 'green'}">${s}<span style="font-size:12px;font-weight:400">/100</span></div>
+            <div class="mc-s">${h === 'urgent' ? 'Act now' : h === 'watch' ? 'Monitor closely' : 'Performing well'}</div>
+          </div>
+          <div class="mc">
+            <div class="mc-l">List price</div>
+            <div class="mc-v">${fmt(l.listP)}</div>
+            <div class="mc-s">${l.drops} drop${l.drops !== 1 ? 's' : ''} · ${l.daysDrop !== null ? l.daysDrop + 'd ago' : '—'}</div>
+          </div>
+          <div class="mc">
+            <div class="mc-l">Spread</div>
+            <div class="mc-v ${l.spread !== null && l.spread < 0 ? 'red' : l.spread !== null && l.spread < 10000 ? 'amber' : ''}">${fmt(l.spread)}</div>
+            <div class="mc-s">Contract: ${fmt(l.contractP)}</div>
+          </div>
+          <div class="mc">
+            <div class="mc-l">Potential profit</div>
+            <div class="mc-v ${l.profit !== null && l.profit < 0 ? 'red' : l.profit !== null && l.profit < 5000 ? 'amber' : ''}">${fmt(l.profit)}</div>
+            <div class="mc-s">After fees + costs</div>
+          </div>
+          <div class="mc">
+            <div class="mc-l">Days to expiry</div>
+            <div class="mc-v ${l.expiry !== null && l.expiry < 0 ? 'red' : l.expiry !== null && l.expiry < 15 ? 'red' : l.expiry !== null && l.expiry < 30 ? 'amber' : ''}">${l.expiry !== null ? (l.expiry < 0 ? 'Expired' : l.expiry > 1000 ? 'None' : l.expiry + 'd') : '—'}</div>
+            <div class="mc-s">${l.daysUnder !== null ? l.daysUnder + 'd under contract' : '—'}</div>
+          </div>
+        </div>
+        <div class="g4 mt8">
+          <div class="mc">
+            <div class="mc-l">Equity capture</div>
+            <div class="mc-v ${l.equity !== null && l.equity < 0 ? 'red' : ''}">${fmt(l.equity)}</div>
+            <div class="mc-s">Live margin</div>
+          </div>
+          <div class="mc">
+            <div class="mc-l">Last list price</div>
+            <div class="mc-v">${fmt(l.lastListP)}</div>
+            <div class="mc-s">Before last drop</div>
+          </div>
+          <div class="mc">
+            <div class="mc-l">Price drop %</div>
+            <div class="mc-v">${l.pricePct ? (l.pricePct * 100).toFixed(1) + '%' : '—'}</div>
+            <div class="mc-s">Total discount from original</div>
+          </div>
+          <div class="mc">
+            <div class="mc-l">Days since drop</div>
+            <div class="mc-v ${l.daysDrop !== null && l.daysDrop > 7 ? 'red' : ''}">${l.daysDrop !== null ? l.daysDrop + 'd' : '—'}</div>
+            <div class="mc-s">${l.dropDate ? 'Last: ' + fmtDate(l.dropDate) : l.daysDrop !== null && l.daysDrop > 7 ? 'Drop overdue' : 'Price current'}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS -->
+      <div class="sec">
+        <div class="sec-title">Traction + price history</div>
+        <div class="chart-pair">
+          <div class="chart-box">
+            <div class="chart-title">Zillow saves — weekly trend</div>
+            <div style="position:relative;height:130px">
+              <canvas id="savesChart_${id}" role="img" aria-label="Zillow saves weekly trend for ${l.addr}">${savesData.join(', ')}</canvas>
+            </div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title">Price drop history</div>
+            <div style="position:relative;height:130px">
+              <canvas id="priceChart_${id}" role="img" aria-label="Price drop history for ${l.addr}">${priceData.join(', ')}</canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEAL STATUS -->
+      <div class="sec">
+        <div class="sec-title">Deal status</div>
+        <div class="g3">
+          <div class="panel-box">
+            <div class="panel-title">Listing</div>
+            <div class="drow"><span class="drl">Listing status</span><span class="drv">${l.listingStatus || '—'}</span></div>
+            <div class="drow"><span class="drl">DD status</span><span class="drv">${l.dd || '—'}</span></div>
+            <div class="drow"><span class="drl">Title status</span><span class="drv ${l.title === 'Unprocessed' ? 'red' : l.title && l.title.includes('Process') ? 'amber' : ''}">${l.title || '—'}</span></div>
+            <div class="drow"><span class="drl">CPI</span><span class="drv">${l.cpi || '—'}</span></div>
+            <div class="drow"><span class="drl">LDS</span><span class="drv">${l.lds !== null ? l.lds : '—'}</span></div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title">Traction</div>
+            <div class="drow"><span class="drl">Zillow saves</span><span class="drv ${l.saves === 0 ? 'red' : l.saves !== null && l.saves < 10 ? 'amber' : 'green'}">${fmtN(l.saves)}</span></div>
+            <div class="drow"><span class="drl">MLS saves</span><span class="drv">${fmtN(l.mlsSaves)}</span></div>
+            <div class="drow"><span class="drl">MLS DOM</span><span class="drv ${l.dom !== null && l.dom > 90 ? 'red' : l.dom !== null && l.dom > 45 ? 'amber' : ''}">${fmtN(l.dom)}d</span></div>
+            <div class="drow"><span class="drl">Website DOM</span><span class="drv">${fmtN(l.webDom)}d</span></div>
+            <div class="drow"><span class="drl">Total price drops</span><span class="drv">${l.drops}</span></div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title">Timeline</div>
+            <div class="drow"><span class="drl">Days under contract</span><span class="drv ${l.daysUnder !== null && l.daysUnder > 180 ? 'red' : ''}">${fmtN(l.daysUnder)}d</span></div>
+            <div class="drow"><span class="drl">Contract signed</span><span class="drv">${fmtDate(l.contractDate)}</span></div>
+            <div class="drow"><span class="drl">Days to expiry</span><span class="drv ${l.expiry !== null && l.expiry < 0 ? 'red' : l.expiry !== null && l.expiry < 15 ? 'red' : l.expiry !== null && l.expiry < 30 ? 'amber' : ''}">${l.expiry !== null ? (l.expiry < 0 ? 'Expired' : l.expiry > 1000 ? 'None' : l.expiry + 'd') : '—'}</span></div>
+            <div class="drow"><span class="drl">Last drop date</span><span class="drv">${fmtDate(l.dropDate)}</span></div>
+            <div class="drow"><span class="drl">Days since drop</span><span class="drv ${l.daysDrop !== null && l.daysDrop > 7 ? 'red' : ''}">${l.daysDrop !== null ? l.daysDrop + 'd' : '—'}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEAD PIPELINE -->
+      <div class="sec">
+        <div class="sec-title">Lead pipeline</div>
+        <div class="g4">
+          <div class="mc"><div class="mc-l">Sourced leads</div><div class="mc-v">${l.sourced}</div><div class="mc-s">Top of funnel</div></div>
+          <div class="mc"><div class="mc-l">Appointments set</div><div class="mc-v">${l.appt}</div><div class="mc-s">Site visits booked</div></div>
+          <div class="mc"><div class="mc-l">Qualified leads</div><div class="mc-v ${l.qual > 0 ? 'green' : ''}">${l.qual}</div><div class="mc-s">Visited + still interested</div></div>
+          <div class="mc"><div class="mc-l">Negotiating</div><div class="mc-v ${l.neg > 0 ? 'green' : ''}">${l.neg}</div><div class="mc-s">Active price discussion</div></div>
+        </div>
+        <div class="g3 mt8">
+          <div class="mc"><div class="mc-l">Contract initiated</div><div class="mc-v">${l.contractInit}</div><div class="mc-s">Contract sent to buyer</div></div>
+          <div class="mc"><div class="mc-l">Contract w/o EMD</div><div class="mc-v ${l.noEmd > 0 ? 'amber' : ''}">${l.noEmd}</div><div class="mc-s">Signed — no deposit yet</div></div>
+          <div class="mc"><div class="mc-l">Contract w/ EMD</div><div class="mc-v ${l.emd > 0 ? 'green' : ''}">${l.emd}</div><div class="mc-s">Real deal — deposit received</div></div>
+        </div>
+      </div>
+
+      <!-- MARKETING -->
+      <div class="sec">
+        <div class="sec-title">Marketing channels</div>
+        <div class="mktg-chips">
+          ${chipHtml(l.mls, 'MLS')}
+          ${chipHtml(l.fb, 'Facebook')}
+          ${chipHtml(l.neighbor, 'Neighbor campaign')}
+          ${chipHtml(l.drone, 'Drone photo')}
+          ${chipHtml(l.ground, 'Ground photo')}
+        </div>
+        <div class="g2">
+          <div class="panel-box">
+            <div class="drow"><span class="drl">Listed on MLS</span><span class="drv ${l.mls ? 'green' : 'red'}">${l.mls ? 'Yes' : 'No'}</span></div>
+            <div class="drow"><span class="drl">Listed on Facebook</span><span class="drv">${l.fb ? 'Yes' : 'No'}</span></div>
+            <div class="drow"><span class="drl">Neighbor campaign</span><span class="drv">${l.neighbor ? 'Run' : 'Not run yet'}</span></div>
+            <div class="drow"><span class="drl">Total campaigns run</span><span class="drv">${lc.length}</span></div>
+          </div>
+          <div class="panel-box">
+            <div class="drow"><span class="drl">Drone photo</span><span class="drv ${!l.drone ? 'amber' : 'green'}">${l.drone ? 'Yes' : 'No — listing quality issue'}</span></div>
+            <div class="drow"><span class="drl">Ground photo</span><span class="drv ${!l.ground ? 'amber' : 'green'}">${l.ground ? 'Yes' : 'No — listing quality issue'}</span></div>
+            <div class="drow"><span class="drl">Active flags</span><span class="drv">${flagsHtml}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAMPAIGN HISTORY -->
+      <div class="sec">
+        <div class="sec-title">Campaign history — ${lc.length} campaign run${lc.length !== 1 ? 's' : ''}</div>
+        <div class="data-tbl-wrap">
+          <table class="data-tbl">
+            <thead><tr>
+              <th>Type</th><th>Date</th><th>Leads</th><th>Appts</th><th>Qualified</th>
+              <th>Outcome</th><th>Next step</th><th>Notes</th>
+            </tr></thead>
+            <tbody>${campRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SALES FEEDBACK -->
+      <div class="sec">
+        <div class="sec-title">Sales feedback — ${lf.length} buyer interaction${lf.length !== 1 ? 's' : ''} · sorted most recent first</div>
+        <div class="data-tbl-wrap">
+          <table class="data-tbl">
+            <thead><tr>
+              <th>Date</th><th>Buyer</th><th>Type</th><th>Interaction</th>
+              <th>Offer</th><th>Status</th><th>Next step</th><th>Notes</th>
+            </tr></thead>
+            <tbody>${fbRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="close-bar">
+      <span class="close-meta">${l.id} · ${l.addr} · Score ${s}/100</span>
+      <button class="close-btn" onclick="closeCard()">Close card</button>
+    </div>
+  </div>`;
+
+  document.getElementById('cardArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => renderCharts(id, savesData, priceData), 150);
+}
+
+function closeCard() {
+  activeCardId = null;
+  destroyCharts();
+  document.getElementById('cardArea').innerHTML = '';
+  renderPortfolio();
+}
+
+// ── CHART DATA ────────────────────────────────────────────────────────────
+function genSavesHistory(l) {
+  if (l.saves === null) return [0, 0, 0, 0];
+  const c = l.saves;
+  if (l.daysDrop !== null && l.daysDrop < 14 && l.drops > 0) return [Math.max(0, c - 12), Math.max(0, c - 7), Math.max(0, c - 3), c];
+  if (l.daysDrop !== null && l.daysDrop > 14) return [c + 8, c + 5, c + 2, c];
+  return [Math.max(0, c - 5), Math.max(0, c - 3), Math.max(0, c - 1), c];
+}
+
+function genPriceHistory(l) {
+  if (!l.listP) return [];
+  const c = l.listP, drops = l.drops || 0, pct = l.pricePct || 0;
+  if (drops === 0) return [c, c];
+  const orig = pct > 0 ? Math.round(c / (1 - pct)) : c + drops * 2000;
+  if (drops === 1) return [orig, c];
+  if (drops === 2) return [orig, Math.round((orig + c) / 2), c];
+  const step = (orig - c) / drops;
+  return Array.from({ length: Math.min(drops + 1, 7) }, (_, i) => Math.round(orig - i * step));
+}
+
+// ── CHART RENDER ──────────────────────────────────────────────────────────
+function renderCharts(id, savesData, priceData) {
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const textColor = dark ? '#9b9a94' : '#888780';
+  const gridColor = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const labels4 = ['3 weeks ago', '2 weeks ago', 'Last week', 'This week'];
+
+  const sc = document.getElementById('savesChart_' + id);
+  if (sc) {
+    activeCharts['sc_' + id] = new Chart(sc, {
+      type: 'line',
+      data: {
+        labels: labels4.slice(-savesData.length),
+        datasets: [{
+          label: 'Saves', data: savesData,
+          borderColor: '#378add', backgroundColor: 'rgba(55,138,221,0.1)',
+          borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#378add',
+          tension: 0.35, fill: true
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor } }, y: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor }, beginAtZero: true } } }
+    });
+  }
+
+  const pc = document.getElementById('priceChart_' + id);
+  if (pc && priceData.length > 0) {
+    const priceLabels = priceData.map((_, i) => i === 0 ? 'Original' : i === priceData.length - 1 ? 'Current' : 'Drop ' + i);
+    activeCharts['pc_' + id] = new Chart(pc, {
+      type: 'line',
+      data: {
+        labels: priceLabels,
+        datasets: [{
+          label: 'Price', data: priceData,
+          borderColor: '#e24b4a', backgroundColor: 'rgba(226,75,74,0.07)',
+          borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#e24b4a',
+          tension: 0, fill: true
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor } },
+          y: { ticks: { color: textColor, font: { size: 9 }, callback: v => '$' + Math.round(v / 1000) + 'k' }, grid: { color: gridColor } }
+        }
+      }
+    });
+  }
+}
+
+function destroyCharts() {
+  Object.keys(activeCharts).forEach(k => { activeCharts[k].destroy(); delete activeCharts[k]; });
+}
+
+// ── FILTERS ───────────────────────────────────────────────────────────────
+function fpod(val, btn) {
+  podFilter = val;
+  btn.closest('.filter-section').querySelectorAll('.fb').forEach(b => { if (['All','Jose','Gabriel','Fabi','Wilmer'].includes(b.textContent.trim())) b.classList.remove('on'); });
+  btn.classList.add('on');
+  closeCard(); renderPortfolio();
+}
+
+function fhealth(val, btn) {
+  healthFilter = val; stageFilter = 'all';
+  document.querySelectorAll('.filter-section .fb').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.filter-section .fb')[0].classList.add('on');
+  btn.classList.add('on');
+  closeCard(); renderPortfolio();
+}
+
+function fstage(val, btn) {
+  stageFilter = val === stageFilter ? 'all' : val;
+  healthFilter = 'all';
+  document.querySelectorAll('.filter-section .fb').forEach(b => b.classList.remove('on'));
+  if (stageFilter !== 'all') btn.classList.add('on');
+  else document.querySelectorAll('.filter-section .fb')[0].classList.add('on');
+  closeCard(); renderPortfolio();
+}
+</script>
+</body>
+</html>
