@@ -52,7 +52,7 @@
   .main { max-width: 1400px; margin: 0 auto; padding: 20px 24px; }
 
   /* ── UPLOAD ── */
-  .upload-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .upload-row { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px; max-width: 700px; margin-left: auto; margin-right: auto; }
   .upload-zone { background: var(--bg); border: 1.5px dashed var(--border2); border-radius: var(--r-lg); padding: 20px; text-align: center; cursor: pointer; transition: all 0.15s; }
   .upload-zone:hover { background: var(--bg2); border-color: var(--blue-border); }
   .upload-zone.loaded .uz-icon { display: none; }
@@ -234,7 +234,7 @@
 
 <div class="topbar">
   <div class="logo">Gold<span>Soil</span> &nbsp;·&nbsp; Property Card</div>
-  <div class="topbar-right" id="topbarMeta">Upload both files to get started</div>
+  <div class="topbar-right" id="topbarMeta">Upload the Salesforce report to get started</div>
 </div>
 
 <div class="main">
@@ -252,18 +252,6 @@
       <div class="uz-sub">Weekly Excel export — 47 fields per listing</div>
       <button class="uz-btn" onclick="event.stopPropagation()">Choose file</button>
       <div class="uz-status" id="s1"></div>
-    </div>
-    <div class="upload-zone" id="uz2" onclick="document.getElementById('f2').click()">
-      <input type="file" id="f2" accept=".xlsx,.xls,.csv">
-      <div class="uz-icon">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M3 13h10M8 3v7M5 6l3-3 3 3"/>
-        </svg>
-      </div>
-      <div class="uz-title" id="uz2t">Weekly activity log</div>
-      <div class="uz-sub">Campaign history + sales feedback Google Sheet</div>
-      <button class="uz-btn" onclick="event.stopPropagation()">Choose file</button>
-      <div class="uz-status" id="s2"></div>
     </div>
   </div>
 
@@ -328,7 +316,7 @@
   <!-- EMPTY -->
   <div class="empty" id="emptyState">
     <div class="empty-title">Upload your Salesforce report to get started</div>
-    <div class="empty-sub">Drop both files above — portfolio loads instantly</div>
+    <div class="empty-sub">Drop the file above — portfolio loads instantly</div>
   </div>
 
 </div>
@@ -336,57 +324,40 @@
 <script>
 // ── STATE ──────────────────────────────────────────────────────────────────
 let listings = [], camps = [], fbacks = [];
-let sfOk = false, actOk = false;
+let sfOk = false;
 let podFilter = 'all', stageFilter = ['Clear to Flip'], expiryFilter = 'all', stateFilter = [], titleFilter = [], peiFilter = 'all';
 let priceStaleFilter = false, noMlsFilter = false;
 let activeCardId = null;
 const activeCharts = {};
 
 // ── FILE UPLOAD ─────────────────────────────────────────────────────────────
-document.getElementById('f1').onchange = e => readFile(e.target.files[0], 'sf');
-document.getElementById('f2').onchange = e => readFile(e.target.files[0], 'act');
+document.getElementById('f1').onchange = e => readFile(e.target.files[0]);
 
-['uz1','uz2'].forEach((id, i) => {
-  const z = document.getElementById(id);
+(() => {
+  const z = document.getElementById('uz1');
   z.addEventListener('dragover', e => { e.preventDefault(); z.style.borderColor = 'var(--blue-border)'; });
   z.addEventListener('dragleave', () => { z.style.borderColor = ''; });
-  z.addEventListener('drop', e => { e.preventDefault(); z.style.borderColor = ''; const f = e.dataTransfer.files[0]; if (f) readFile(f, i === 0 ? 'sf' : 'act'); });
-});
+  z.addEventListener('drop', e => { e.preventDefault(); z.style.borderColor = ''; const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+})();
 
-function readFile(file, type) {
+function readFile(file) {
   const reader = new FileReader();
   reader.onload = e => {
     const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
-    if (type === 'sf') {
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null });
-      listings = rows.map(parseRow).filter(Boolean);
-      sfOk = true;
-      document.getElementById('s1').textContent = '✓ ' + listings.length + ' listings loaded';
-      document.getElementById('uz1').classList.add('loaded');
-      document.getElementById('uz1t').textContent = file.name;
-    } else {
-      camps = []; fbacks = [];
-      wb.SheetNames.forEach(name => {
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: null });
-        const nl = name.toLowerCase();
-        if (nl.includes('campaign')) camps.push(...rows.filter(r => gv(r, 'SH ID', 'sh id')));
-        if (nl.includes('feedback') || nl.includes('sales')) fbacks.push(...rows.filter(r => gv(r, 'SH ID', 'sh id')));
-      });
-      actOk = true;
-      document.getElementById('s2').textContent = '✓ ' + camps.length + ' campaigns · ' + fbacks.length + ' feedback entries';
-      document.getElementById('uz2').classList.add('loaded');
-      document.getElementById('uz2t').textContent = file.name;
-    }
-    if (sfOk) {
-      document.getElementById('emptyState').style.display = 'none';
-      document.getElementById('portfolioSection').style.display = 'block';
-      document.getElementById('uploadRow').style.marginBottom = '0';
-      document.getElementById('topbarMeta').textContent = listings.length + ' listings loaded · ' + (actOk ? 'Activity log loaded' : 'No activity log');
-      buildStateButtons();
-      buildTitleButtons();
-      renderPortfolio();
-    }
-    if (actOk && activeCardId) showCard(activeCardId);
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null });
+    listings = rows.map(parseRow).filter(Boolean);
+    sfOk = true;
+    document.getElementById('s1').textContent = '✓ ' + listings.length + ' listings loaded';
+    document.getElementById('uz1').classList.add('loaded');
+    document.getElementById('uz1t').textContent = file.name;
+
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('portfolioSection').style.display = 'block';
+    document.getElementById('uploadRow').style.marginBottom = '0';
+    document.getElementById('topbarMeta').textContent = listings.length + ' listings loaded';
+    buildStateButtons();
+    buildTitleButtons();
+    renderPortfolio();
   };
   reader.readAsArrayBuffer(file);
 }
