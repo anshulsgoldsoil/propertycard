@@ -476,6 +476,7 @@ function parseRow(row) {
     pod: gv(row, 'POD') || '', stage: gv(row, 'Transaction Stage') || '',
     landId: gv(row, 'LandID Link', 'LandID', 'Land ID', 'Land Id', 'landid') || '',
     mainListing: gv(row, 'Main Listing', 'main listing') || '',
+    sfPropertyId: gv(row, 'Salesforce Record ID', 'SF Record ID', 'Record ID', 'Property ID') || '',
     sellerName: gv(row, 'Seller Name', 'Seller', 'Owner Name', 'Owner') || '',
     txn: gv(row, 'Transaction') || '', listingId: gv(row, 'MLS') || '', websiteId: gv(row, 'Website') || '',
     ppp: gv(row, 'PPP: PPP Name') || '', cpi: gv(row, 'CPI') || '', lds: n(gv(row, 'LDS')),
@@ -502,7 +503,11 @@ function parseRow(row) {
     inMls:  { sourced: i(gv(row,'MLS - Sourced')), appt: i(gv(row,'MLS - Appt Set')), qual: i(gv(row,'MLS - Qualified')), noEmd: i(gv(row,'MLS - w/o EMD')), emd: i(gv(row,'MLS - w/ EMD')) },
     inFb:   { sourced: i(gv(row,'FB (in-house) - Sourced')), appt: i(gv(row,'FB Mkt (in-house) - Appt Set')), qual: i(gv(row,'FB Mkt (in-house) - Qualified')), noEmd: i(gv(row,'FB Mkt (in-house) - w/o EMD')), emd: i(gv(row,'FB Mkt (in-house) - w/ EMD')) },
     inWeb:  { sourced: i(gv(row,'MaxAcres.com - Sourced')), appt: i(gv(row,'MaxAcres.com - Appt Set')), qual: i(gv(row,'MaxAcres.com - Qualified')), noEmd: i(gv(row,'MaxAcres.com - w/o EMD')), emd: i(gv(row,'MaxAcres.com - w/ EMD')) },
-    inSign: { sourced: i(gv(row,'Sign Board - Sourced')), appt: i(gv(row,'Sign Board - Appt Set')), qual: i(gv(row,'Sign Board - Qualified')), noEmd: i(gv(row,'Sign Board - w/o EMD')), emd: i(gv(row,'Sign Board - w/ EMD')) }
+    inSign: { sourced: i(gv(row,'Sign Board - Sourced')), appt: i(gv(row,'Sign Board - Appt Set')), qual: i(gv(row,'Sign Board - Qualified')), noEmd: i(gv(row,'Sign Board - w/o EMD')), emd: i(gv(row,'Sign Board - w/ EMD')) },
+    inRealtor:  { sourced: i(gv(row,'Realtor - Sourced')), appt: i(gv(row,'Realtor - Appt Set')), qual: i(gv(row,'Realtor - Qualified')), noEmd: i(gv(row,'Realtor - w/o EMD')), emd: i(gv(row,'Realtor - w/ EMD')) },
+    inInvestor: { sourced: i(gv(row,'Investor Base - Sourced')), appt: i(gv(row,'Investor Base - Appt Set')), qual: i(gv(row,'Investor Base - Qualified')), noEmd: i(gv(row,'Investor Base - w/o EMD')), emd: i(gv(row,'Investor Base - w/ EMD')) },
+    inBuyer:    { sourced: i(gv(row,'Buyer Base - Sourced')), appt: i(gv(row,'Buyer Base - Appt Set')), qual: i(gv(row,'Buyer Base - Qualified')), noEmd: i(gv(row,'Buyer Base - w/o EMD')), emd: i(gv(row,'Buyer Base - w/ EMD')) },
+    inNeighbor: { sourced: i(gv(row,'Neighbor - Sourced')), appt: i(gv(row,'Neighbor - Appt Set')), qual: i(gv(row,'Neighbor - Qualified')), noEmd: i(gv(row,'Neighbor - w/o EMD')), emd: i(gv(row,'Neighbor - w/ EMD')) }
   };
 }
 
@@ -959,22 +964,89 @@ function showCard(id) {
   <div class="card-wrap">
 
     <div class="card-head">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
-        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;flex:1">
-          <span style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;font-weight:500;white-space:nowrap">Owner Name</span>
-          <span style="font-size:18px;font-weight:700;color:var(--text)">${l.sellerName || '—'}</span>
-          <span style="color:var(--border2)">·</span>
-          ${l.mainListing ? `<span style="font-size:13px;font-weight:600;color:var(--blue-text)">${l.mainListing}</span><span style="color:var(--border2)">·</span>` : ''}
-          <span style="font-size:15px;font-weight:500;color:var(--text)">${l.addr}</span>
-          <span style="color:var(--border2)">·</span>
-          <span style="font-size:14px;color:var(--text2)">${l.state}</span>
-          <span style="color:var(--border2)">·</span>
-          <span style="font-size:14px;color:var(--text2)">${l.county} County</span>
-          ${l.cpi && l.cpi !== 'Not Available' ? `<span style="color:var(--border2)">·</span><span style="font-size:14px;font-weight:600;color:var(--amber-text)">CPI: ${l.cpi}</span>` : ''}
-          ${l.lds !== null ? `<span style="color:var(--border2)">·</span><span style="font-size:14px;color:var(--text2)">LDS: ${l.lds}</span>` : ''}
-          ${pdStatus ? `<span style="color:var(--border2)">·</span><span class="badge ${pdStatusColor}">${pdStatus}</span>` : ''}
+      <!-- Row 1: Owner + Listing ID + Links -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px">
+        <div style="display:flex;align-items:center;gap:32px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Owner</div>
+            <div style="font-size:20px;font-weight:700;color:var(--text);line-height:1">${l.sellerName || '—'}</div>
+          </div>
+          <div style="width:1px;height:36px;background:var(--border)"></div>
+          <div>
+            <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Listing ID</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="font-size:18px;font-weight:700;color:var(--blue-text);line-height:1">${l.mainListing || l.id}</div>
+              <a href="#" style="font-size:10px;color:var(--text3);text-decoration:none;padding:2px 8px;border-radius:4px;border:0.5px solid var(--border2);background:var(--bg2)" title="Open in Salesforce">SF ↗</a>
+            </div>
+          </div>
         </div>
-        ${l.landId ? `<a href="${l.landId}" target="_blank" style="font-size:13px;font-weight:600;color:var(--blue-text);text-decoration:none;white-space:nowrap">LandID ↗</a>` : ''}
+        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+          ${l.zillowLink ? `<a href="${l.zillowLink}" target="_blank" style="font-size:11px;font-weight:600;color:var(--teal-text);text-decoration:none;padding:6px 14px;border-radius:var(--r-md);border:1px solid var(--teal-text);background:var(--teal-bg);white-space:nowrap">Zillow ↗</a>` : ''}
+          ${l.landId ? `<a href="${l.landId}" target="_blank" style="font-size:11px;font-weight:600;color:var(--blue-text);text-decoration:none;padding:6px 14px;border-radius:var(--r-md);border:1px solid var(--blue-border);background:var(--blue-bg);white-space:nowrap">LandID ↗</a>` : ''}
+        </div>
+      </div>
+      <!-- Row 2: Property ID / Size / Address / State / County -->
+      <div style="display:flex;gap:40px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px;border-bottom:0.5px solid var(--border)">
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Property ID</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-size:13px;font-weight:500;color:var(--text)">${l.sfPropertyId || '—'}</div>
+            ${l.sfPropertyId ? `<a href="https://goldsoil.lightning.force.com/lightning/r/Property__c/${l.sfPropertyId}/view" target="_blank" style="font-size:10px;color:var(--text3);text-decoration:none;padding:2px 8px;border-radius:4px;border:0.5px solid var(--border2);background:var(--bg2)">SF ↗</a>` : `<span style="font-size:10px;color:var(--text3);padding:2px 8px;border-radius:4px;border:0.5px solid var(--border);background:var(--bg2);opacity:0.4">SF ↗</span>`}
+          </div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Size</div>
+          <div style="font-size:13px;font-weight:500;color:var(--text)">${l.size || '—'}</div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Property Address</div>
+          <div style="font-size:13px;font-weight:500;color:var(--text)">${l.addr}</div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">State</div>
+          <div style="font-size:13px;font-weight:500;color:var(--text)">${l.state}</div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">County</div>
+          <div style="font-size:13px;font-weight:500;color:var(--text)">${l.county}</div>
+        </div>
+      </div>
+      <!-- Row 3: Property Type / CPI / LDS -->
+      <div style="display:flex;gap:40px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px;border-bottom:0.5px solid var(--border)">
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Property Type</div>
+          <div style="font-size:13px;font-weight:500;color:var(--text)">${l.type || '—'}</div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">CPI</div>
+          <div style="font-size:13px;font-weight:600;color:${l.cpi && l.cpi !== 'Not Available' ? 'var(--amber-text)' : 'var(--text3)'}">${l.cpi && l.cpi !== 'Not Available' ? l.cpi : '—'}</div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">LDS</div>
+          <div style="font-size:13px;font-weight:500;color:var(--text)">${l.lds !== null ? l.lds : '—'}</div>
+        </div>
+      </div>
+      <!-- Row 4: Transaction # / Title Status / Stage / POD -->
+      <div style="display:flex;gap:40px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Transaction #</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-size:13px;font-weight:500;color:var(--text)">${l.txn || '—'}</div>
+            ${l.txn ? `<a href="#" style="font-size:10px;color:var(--text3);text-decoration:none;padding:2px 8px;border-radius:4px;border:0.5px solid var(--border2);background:var(--bg2)">SF ↗</a>` : `<span style="font-size:10px;color:var(--text3);padding:2px 8px;border-radius:4px;border:0.5px solid var(--border);background:var(--bg2);opacity:0.4">SF ↗</span>`}
+          </div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Title Status</div>
+          <div><span class="badge ${l.title === 'Unprocessed' ? 'b-r' : l.title && l.title.includes('Complex') ? 'b-a' : 'b-g'}">${l.title || '—'}</span></div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Stage</div>
+          <div><span class="badge ${stageClass(l.stage)}">${l.stage || '—'}</span></div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">POD</div>
+          <div style="font-size:13px;font-weight:500;color:var(--text)">${l.pod || '—'}</div>
+        </div>
       </div>
     </div>
 
@@ -1217,25 +1289,19 @@ function showCard(id) {
       <!-- DEAL ECONOMICS -->
       <div class="sec">
         <div class="sec-title">Deal economics</div>
-        <div style="display:grid;grid-template-columns:repeat(${origPrice ? '8' : '7'},1fr);gap:8px">
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">
           <div class="mc">
             <div class="mc-l">Contract price</div>
             <div class="mc-v">${fmt(pdf.contractP)}</div>
             <div class="mc-s">${l.daysUnder !== null ? l.daysUnder + 'd held' : '—'}</div>
           </div>
           <div class="mc">
-            <div class="mc-l">Profit</div>
-            <div class="mc-v ${pdf.profit !== null && pdf.profit < 0 ? 'red' : pdf.profit !== null && pdf.profit < 5000 ? 'amber' : ''}">${fmt(pdf.profit)}</div>
-            <div class="mc-s">${pdRow ? 'From price drop report' : 'Salesforce estimate'}</div>
-          </div>
-          ${origPrice ? `
-          <div class="mc">
-            <div class="mc-l">Original price</div>
-            <div class="mc-v">${fmt(origPrice)}</div>
+            <div class="mc-l">Original list price</div>
+            <div class="mc-v">${origPrice ? fmt(origPrice) : '—'}</div>
             <div class="mc-s">At listing</div>
-          </div>` : ''}
+          </div>
           <div class="mc">
-            <div class="mc-l">List price</div>
+            <div class="mc-l">Current list price</div>
             <div class="mc-v">${fmt(listPrice)}</div>
             <div class="mc-s">${dropCount} drop${dropCount !== 1 ? 's' : ''}</div>
           </div>
@@ -1245,14 +1311,14 @@ function showCard(id) {
             <div class="mc-s">Before last drop</div>
           </div>
           <div class="mc">
-            <div class="mc-l">Price drop %</div>
-            <div class="mc-v">${pricePctCalc ? pricePctCalc + '%' : '—'}</div>
-            <div class="mc-s">${origPrice ? 'From original' : 'Total discount'}</div>
+            <div class="mc-l">Last drop date</div>
+            <div class="mc-v" style="font-size:13px">${lastDropDate ? fmtDate(lastDropDate) : '—'}</div>
+            <div class="mc-s">${lastDropDate ? Math.round((new Date() - new Date(lastDropDate)) / 86400000) + 'd ago' : '—'}</div>
           </div>
           <div class="mc">
-            <div class="mc-l">Last drop</div>
-            <div class="mc-v">${lastDropDate ? fmtDate(lastDropDate) : '—'}</div>
-            <div class="mc-s">${lastDropDate ? Math.round((new Date() - new Date(lastDropDate)) / 86400000) + 'd ago' : '—'}</div>
+            <div class="mc-l">Net price drop</div>
+            <div class="mc-v ${pricePctCalc && parseFloat(pricePctCalc) > 0 ? 'amber' : ''}">${pricePctCalc ? pricePctCalc + '%' : '—'}</div>
+            <div class="mc-s">${origPrice && listPrice ? fmt(origPrice - listPrice) + ' off' : 'From original'}</div>
           </div>
           <div class="mc">
             <div class="mc-l">Days to expiry</div>
@@ -1266,7 +1332,6 @@ function showCard(id) {
       <div class="sec">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
           <div class="sec-title" style="margin-bottom:0">Zillow${l.zillowCaptured ? `<span style="font-weight:400;color:var(--text3);font-size:10px;margin-left:8px;text-transform:none;letter-spacing:0">captured ${fmtDate(l.zillowCaptured)}</span>` : ''}</div>
-          ${l.zillowLink ? `<a href="${l.zillowLink}" target="_blank" style="font-size:11px;font-weight:600;color:var(--blue-text);text-decoration:none;padding:4px 10px;border-radius:var(--r-md);border:0.5px solid var(--blue-border);background:var(--blue-bg)">View on Zillow ↗</a>` : ''}
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
           <div class="mc">
@@ -1352,10 +1417,14 @@ function showCard(id) {
       <div class="sec">
         ${(() => {
           const channels = [
-            { label: 'MLS', data: l.inMls, listed: l.mls, sub: l.dom !== null ? l.dom + 'd DOM' : null },
-            { label: 'Facebook Marketplace', data: l.inFb, listed: l.fb, sub: null },
-            { label: 'MaxAcres.com', data: l.inWeb, listed: false, sub: null },
-            { label: 'Sign Board', data: l.inSign, listed: l.signBoards, sub: null },
+            { label: 'MLS', data: l.inMls, listed: l.mls, sub: l.dom !== null ? l.dom + 'd DOM' : null, badge: 'b-bl' },
+            { label: 'Facebook Marketplace', data: l.inFb, listed: l.fb, sub: null, badge: 'b-p' },
+            { label: 'MaxAcres.com', data: l.inWeb, listed: false, sub: null, badge: 'b-teal' },
+            { label: 'Sign Board', data: l.inSign, listed: l.signBoards, sub: null, badge: 'b-a' },
+            { label: 'Realtor Campaign', data: l.inRealtor, listed: false, sub: null, badge: 'b-bl' },
+            { label: 'Investor Base', data: l.inInvestor, listed: false, sub: null, badge: 'b-teal' },
+            { label: 'Buyer Base', data: l.inBuyer, listed: false, sub: null, badge: 'b-p' },
+            { label: 'Neighbor', data: l.inNeighbor, listed: l.neighbor, sub: null, badge: 'b-a' },
           ];
           const totalInbound = channels.reduce((s, c) => s + (c.data ? c.data.sourced : 0), 0);
           const hasData = channels.some(c => c.data && c.data.sourced > 0);
@@ -1371,7 +1440,7 @@ function showCard(id) {
 
           const rows = hasData ? channels.filter(c => c.data && c.data.sourced > 0).map(c => `
             <tr>
-              <td><span class="badge ${c.label === 'MLS' ? 'b-bl' : c.label === 'Facebook Marketplace' ? 'b-p' : c.label === 'MaxAcres.com' ? 'b-teal' : 'b-a'}">${c.label}</span></td>
+              <td><span class="badge ${c.badge}">${c.label}</span></td>
               <td style="text-align:center;font-weight:600">${c.data.sourced}</td>
               <td style="text-align:center;font-weight:600">${c.data.appt}</td>
               <td style="text-align:center;font-weight:600">${c.data.qual}</td>
