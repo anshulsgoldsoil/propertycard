@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GoldSoil — Property Card</title>
+<title>MaxAcres.com — Portfolio Dashboard</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
@@ -232,8 +232,8 @@
 <body>
 
 <div class="topbar">
-  <div class="logo">Gold<span>Soil</span> &nbsp;·&nbsp; Property Card</div>
-  <div class="topbar-right" id="topbarMeta">Upload both files to get started</div>
+  <div class="logo"><span>MaxAcres.com</span> &nbsp;·&nbsp; Portfolio Dashboard</div>
+  <div class="topbar-right" id="topbarMeta"></div>
 </div>
 
 <div class="main">
@@ -307,10 +307,11 @@
     <div class="filter-section">
       <span class="filter-label">LEI</span>
       <button class="fb on" onclick="fpei('all',this)">All</button>
-      <button class="fb" onclick="fpei('fullblast',this)">Optimal 70%+</button>
-      <button class="fb" onclick="fpei('building',this)">Good 50–69%</button>
-      <button class="fb" onclick="fpei('minimal',this)">Fair 30–49%</button>
-      <button class="fb" onclick="fpei('dark',this)">Poor &lt;30%</button>
+      <button class="fb" onclick="fpei('optimal',this)">Optimal 90%+</button>
+      <button class="fb" onclick="fpei('strong',this)">Strong 70–89%</button>
+      <button class="fb" onclick="fpei('moderate',this)">Moderate 50–69%</button>
+      <button class="fb" onclick="fpei('subpar',this)">Sub-Par 30–49%</button>
+      <button class="fb" onclick="fpei('poor',this)">Poor &lt;30%</button>
     </div>
     <div class="filter-section" id="titleFilterRow" style="display:none">
       <span class="filter-label">Title status</span>
@@ -444,7 +445,7 @@ function readFile(file, type) {
       document.getElementById('portfolioSection').style.display = 'block';
       document.getElementById('uploadRow').style.marginBottom = '0';
       enrichListingsWithPriceData();
-      document.getElementById('topbarMeta').textContent = listings.length + ' listings loaded' + (campOk ? ' · ' + outboundLeads.length + ' campaign leads' : '') + (pdOk ? ' · Price history' : '') + (zillowOk ? ' · Zillow data' : '');
+      document.getElementById('topbarMeta').textContent = '';
       buildStateButtons();
       buildTitleButtons();
       renderPortfolio();
@@ -776,10 +777,11 @@ function renderPortfolio() {
     }
     if (peiFilter !== 'all') {
       const pei = calcExposure(l, getCamps(l.id), l.mainListing ? getOutboundLeads(l.mainListing) : []);
-      if (peiFilter === 'fullblast' && pei < 70) return false;
-      if (peiFilter === 'building' && !(pei >= 50 && pei < 70)) return false;
-      if (peiFilter === 'minimal' && !(pei >= 30 && pei < 50)) return false;
-      if (peiFilter === 'dark' && pei >= 30) return false;
+      if (peiFilter === 'optimal'  && pei < 90) return false;
+      if (peiFilter === 'strong'   && !(pei >= 70 && pei < 90)) return false;
+      if (peiFilter === 'moderate' && !(pei >= 50 && pei < 70)) return false;
+      if (peiFilter === 'subpar'   && !(pei >= 30 && pei < 50)) return false;
+      if (peiFilter === 'poor'     && pei >= 30) return false;
     }
     return true;
   }).sort((a, b) => {
@@ -815,7 +817,7 @@ function renderPortfolio() {
     const h = calcHealth(l), s = calcScore(l), f = calcFlags(l);
     const lc = getCamps(l.id);
     const pei = calcExposure(l, lc, l.mainListing ? getOutboundLeads(l.mainListing) : []);
-    const peiColor = pei >= 70 ? 'sr-g' : pei >= 40 ? 'sr-a' : 'sr-r';
+    const peiColor = pei >= 90 ? 'sr-g' : pei >= 50 ? 'sr-a' : 'sr-r';
     const sp = l.listP !== null ? l.listP - l.contractP : null;
     const spHtml = sp === null ? '—' : sp < 0 ? `<span class="red">${fmt(sp)}</span>` : sp < 10000 ? `<span class="amber">${fmt(sp)}</span>` : fmt(sp);
     const zViewsHtml = l.zViews === null ? '<span class="muted">—</span>' : `${l.zViews.toLocaleString()}`;
@@ -1362,10 +1364,10 @@ function showCard(id) {
         <div class="sec-title">LEI — Land Exposure Index</div>
         ${(() => {
           const exp = calcExposure(l, lc, ol);
-          const expColor = exp >= 70 ? 'var(--green-border)' : exp >= 40 ? 'var(--amber-border)' : 'var(--red-border)';
-          const expBg = exp >= 70 ? 'var(--green-bg)' : exp >= 40 ? 'var(--amber-bg)' : 'var(--red-bg)';
-          const expText = exp >= 70 ? 'var(--green-text)' : exp >= 40 ? 'var(--amber-text)' : 'var(--red-text)';
-          const expLabel = exp >= 70 ? 'Strong land exposure' : exp >= 40 ? 'Partial land exposure' : 'Low land exposure';
+          const expColor = exp >= 90 ? 'var(--green-border)' : exp >= 50 ? 'var(--amber-border)' : 'var(--red-border)';
+          const expBg = exp >= 90 ? 'var(--green-bg)' : exp >= 50 ? 'var(--amber-bg)' : 'var(--red-bg)';
+          const expText = exp >= 90 ? 'var(--green-text)' : exp >= 50 ? 'var(--amber-text)' : 'var(--red-text)';
+          const expLabel = exp >= 90 ? 'Optimal' : exp >= 70 ? 'Strong' : exp >= 50 ? 'Moderate' : exp >= 30 ? 'Sub-Par' : 'Poor';
           const hasR = lc.some(c => (c['Campaign type'] || c['Campaign Type'] || '').toLowerCase().includes('realtor')) || ol.some(r => (r['Campaign Objective']||'').toLowerCase().includes('realtor'));
           const hasI = lc.some(c => (c['Campaign type'] || c['Campaign Type'] || '').toLowerCase().includes('investor')) || ol.some(r => (r['Campaign Objective']||'').toLowerCase().includes('investor'));
           const hasB = lc.some(c => (c['Campaign type'] || c['Campaign Type'] || '').toLowerCase().includes('buyer')) || ol.some(r => (r['Campaign Objective']||'').toLowerCase().includes('buyer'));
